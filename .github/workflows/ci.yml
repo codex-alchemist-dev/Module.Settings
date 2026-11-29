@@ -1,0 +1,18 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet build Cdax.Settings.slnx -c Release
+      - run: dotnet test Cdax.Settings.slnx -c Release --no-build
+      - run: dotnet format Cdax.Settings.slnx --verify-no-changes

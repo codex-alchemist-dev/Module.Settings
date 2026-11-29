@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>Cdax.Settings</RootNamespace>
+    <PackageId>Cdax.Settings</PackageId>
+    <Description>Typed, scoped settings registry: keys declared in code, write validation with floors and approval tiers, and an audit contract. No database.</Description>
+  </PropertyGroup>
+</Project>
