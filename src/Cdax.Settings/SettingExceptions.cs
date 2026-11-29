@@ -4,5 +4,6 @@ namespace Cdax.Settings;
 public sealed class InvalidSettingValueException(string key, string reason)
     : Exception($"Stored value of setting '{key}' is invalid: {reason}")
 {
+    /// <summary>The key whose stored value is invalid.</summary>
     public string Key { get; } = key;
 }

@@ -8,6 +8,7 @@ namespace Cdax.Settings;
 /// </summary>
 public abstract class SettingDefinition
 {
+    /// <summary>Creates the shared part of a key. The name must not be empty; the description must not be null.</summary>
     protected SettingDefinition(string name, SettingScope scope, SettingRole whoMayChange, ApprovalTier approvalTier, string description)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -22,6 +23,7 @@ public abstract class SettingDefinition
     /// <summary>Dotted, area-prefixed key, for example <c>host.status.bind</c>.</summary>
     public string Name { get; }
 
+    /// <summary>The scope the value applies at.</summary>
     public SettingScope Scope { get; }
 
     /// <summary>Roles allowed to write this key. An actor needs at least one of them.</summary>
@@ -30,6 +32,7 @@ public abstract class SettingDefinition
     /// <summary>Approval tier for a change. <see cref="ApprovalTier.None"/> means applied at once when valid.</summary>
     public ApprovalTier ApprovalTier { get; }
 
+    /// <summary>Human-readable text describing what the key controls.</summary>
     public string Description { get; }
 
     /// <summary>The CLR type of the value (bool, int, string, an enum, or a read-only list).</summary>

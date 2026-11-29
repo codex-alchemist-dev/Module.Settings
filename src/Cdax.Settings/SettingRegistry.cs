@@ -8,6 +8,7 @@ public sealed class SettingRegistry
 {
     private readonly Dictionary<string, SettingDefinition> _byName = new(StringComparer.Ordinal);
 
+    /// <summary>Builds a registry. A name registered twice throws <see cref="ArgumentException"/>.</summary>
     public SettingRegistry(IEnumerable<SettingDefinition> definitions)
     {
         ArgumentNullException.ThrowIfNull(definitions);
@@ -30,8 +31,10 @@ public sealed class SettingRegistry
         return new(builtIn.Concat(contributions.SelectMany(c => c.Settings)));
     }
 
+    /// <summary>Every registered key, in no guaranteed order.</summary>
     public IReadOnlyCollection<SettingDefinition> Definitions => _byName.Values;
 
+    /// <summary>Looks up a key by its name. Returns false when the name is not registered.</summary>
     public bool TryGet(string name, out SettingDefinition? definition)
     {
         ArgumentNullException.ThrowIfNull(name);
