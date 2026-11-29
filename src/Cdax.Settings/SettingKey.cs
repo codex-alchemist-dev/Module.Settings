@@ -5,15 +5,16 @@ namespace Cdax.Settings;
 
 /// <summary>
 /// A typed setting key. <typeparamref name="T"/> is bool, int, string, an enum (wire form: snake_case name) or a read-only
-/// list of those. <paramref name="validate"/> returns the reason a value is invalid, or null; floors live there, so a
-/// value that loosens a floor is rejected however it arrives. <paramref name="requiresApprovalFor"/> decides, per value,
-/// whether <paramref name="approvalTier"/> applies (for example, a non-loopback bind).
+/// list of those. <c>validate</c> returns the reason a value is invalid, or null; floors live there, so a
+/// value that loosens a floor is rejected however it arrives. <c>requiresApprovalFor</c> decides, per value,
+/// whether <c>approvalTier</c> applies (for example, a non-loopback bind).
 /// </summary>
 public sealed class SettingKey<T> : SettingDefinition
 {
     private readonly Func<T, string?>? _validate;
     private readonly Func<T, bool>? _requiresApprovalFor;
 
+    /// <summary>Declares a typed key. The default must pass <c>validate</c>, or the constructor throws.</summary>
     public SettingKey(
         string name,
         T defaultValue,
@@ -35,10 +36,13 @@ public sealed class SettingKey<T> : SettingDefinition
             throw new ArgumentException($"Default of '{name}' is invalid: {error}", nameof(defaultValue));
     }
 
+    /// <summary>The default value, returned when no layer holds a value.</summary>
     public T Default { get; }
 
+    /// <summary>The CLR type of the value.</summary>
     public override Type ValueType => typeof(T);
 
+    /// <summary>The default value as wire-form JSON text.</summary>
     public override string DefaultValueJson => Serialize(Default);
 
     /// <summary>Reads a stored value. Throws <see cref="InvalidSettingValueException"/> if it is not valid for this key.</summary>
@@ -52,6 +56,7 @@ public sealed class SettingKey<T> : SettingDefinition
         return value;
     }
 
+    /// <summary>Type and validator check for a value read from storage. Returns null when valid, otherwise the reason.</summary>
     public override string? CheckValue(JsonElement value)
     {
         if (!TryParse(value, out var parsed, out var error))
@@ -59,6 +64,7 @@ public sealed class SettingKey<T> : SettingDefinition
         return _validate?.Invoke(parsed);
     }
 
+    /// <summary>Decides a proposed write without storing anything. Rejects the actor, the type and the validator, then holds or accepts.</summary>
     public override SettingEvaluation Evaluate(SettingActor actor, JsonElement proposed)
     {
         ArgumentNullException.ThrowIfNull(actor);

@@ -26,5 +26,6 @@ public sealed record SettingChangeAudit(
 /// <summary>Receives audit entries. The Postgres writer implements it; tests use <see cref="InMemorySettingAuditSink"/>.</summary>
 public interface ISettingAuditSink
 {
+    /// <summary>Appends one audit entry. Throwing or cancelling fails the write it audits.</summary>
     Task AppendAsync(SettingChangeAudit change, CancellationToken cancellationToken = default);
 }

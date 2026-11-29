@@ -1,18 +1,47 @@
 name: ci
+
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
-  build-test:
+  # Stable targets. net10.0 is the LTS line; net11.0 is the current stable line.
+  test:
+    name: test ${{ matrix.tfm }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - sdk: '10.0.x'
+            tfm: net10.0
+          - sdk: '11.0.x'
+            tfm: net11.0
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: global.json
-      - run: dotnet build Cdax.Settings.slnx -c Release
-      - run: dotnet test Cdax.Settings.slnx -c Release --no-build
-      - run: dotnet format Cdax.Settings.slnx --verify-no-changes
+          dotnet-version: ${{ matrix.sdk }}
+      - run: dotnet build Cdax.Settings.slnx -c Release -p:TargetFrameworks=${{ matrix.tfm }}
+      - run: dotnet test Cdax.Settings.slnx -c Release --no-build -p:TargetFrameworks=${{ matrix.tfm }}
+      - name: Format check (net11.0 leg only)
+        if: matrix.tfm == 'net11.0'
+        run: dotnet format Cdax.Settings.slnx --verify-no-changes
+
+  # Preview target: advisory. A missing SDK does not fail the pull request.
+  net12-preview:
+    name: net12.0 preview (advisory)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '12.0.x'
+      - run: dotnet build Cdax.Settings.slnx -c Release -p:TargetFrameworks=net12.0
+      - run: dotnet test Cdax.Settings.slnx -c Release --no-build -p:TargetFrameworks=net12.0
