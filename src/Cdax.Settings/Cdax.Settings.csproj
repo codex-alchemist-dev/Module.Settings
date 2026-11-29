@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <TargetFrameworks Condition="'$(IncludeNet12)' == 'true'">net10.0;net11.0;net12.0</TargetFrameworks>
     <RootNamespace>Cdax.Settings</RootNamespace>
     <PackageId>Cdax.Settings</PackageId>
     <Description>Typed, scoped settings registry: keys declared in code, write validation with floors and approval tiers, and an audit contract. No database.</Description>
