@@ -51,4 +51,26 @@ public static class SettingResolver
 
         return new SettingResolution<T>(key.Default, null, null);
     }
+
+    /// <summary>
+    /// Like <see cref="Resolve{T}(SettingKey{T}, IEnumerable{ScopeValue})"/>, but orders the layers itself: the layer at
+    /// the most specific level in <paramref name="catalogue"/> wins, and layers at the same level keep the caller's order.
+    /// A layer whose level is not in the catalogue throws <see cref="ArgumentException"/>.
+    /// </summary>
+    /// <typeparam name="T">The CLR type of the key.</typeparam>
+    /// <param name="key">The key to resolve.</param>
+    /// <param name="layers">Layers in any order.</param>
+    /// <param name="catalogue">The levels the host knows, with their order.</param>
+    public static SettingResolution<T> Resolve<T>(SettingKey<T> key, IEnumerable<ScopeValue> layers, SettingScopeCatalogue catalogue)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        ArgumentNullException.ThrowIfNull(layers);
+        ArgumentNullException.ThrowIfNull(catalogue);
+
+        var ordered = layers
+            .Select(layer => (Layer: layer, Rank: catalogue.Specificity(layer.Scope)))
+            .OrderByDescending(item => item.Rank)
+            .Select(item => item.Layer);
+        return Resolve(key, ordered);
+    }
 }

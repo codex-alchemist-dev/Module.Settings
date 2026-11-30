@@ -1,11 +1,13 @@
 using System.Text.Json;
 
+using Cdax.Core;
+
 namespace Cdax.Settings.Tests;
 
 /// <summary>Registry construction, lookup, module contributions, and the audit sink contract.</summary>
 public sealed class SettingRegistryTests
 {
-    private static readonly SettingActor _operator = new("operator:test", SettingRole.Operator);
+    private static readonly SettingActor _operator = new(Principal.User("operator-test"), SettingRole.Operator);
 
     private static SettingKey<int> Port(string name = "net.port") =>
         new(name, 8080, SettingScope.Install, SettingRole.Operator, "Port.", validate: v => v is >= 0 and <= 65535 ? null : "out of range");
@@ -61,7 +63,7 @@ public sealed class SettingRegistryTests
     public void Evaluate_rejects_a_wrong_actor_wrong_type_and_failed_validator()
     {
         var key = Port();
-        Assert.Equal(SettingWriteOutcome.Rejected, key.Evaluate(new SettingActor("x", SettingRole.Agent), Json("9000")).Outcome);
+        Assert.Equal(SettingWriteOutcome.Rejected, key.Evaluate(new SettingActor(Principal.Agent("x"), SettingRole.None), Json("9000")).Outcome);
         Assert.Equal(SettingWriteOutcome.Rejected, key.Evaluate(_operator, Json("\"nine\"")).Outcome);
         Assert.Equal(SettingWriteOutcome.Rejected, key.Evaluate(_operator, Json("70000")).Outcome);
     }
@@ -89,8 +91,8 @@ public sealed class SettingRegistryTests
     public async Task InMemoryAuditSink_keeps_entries_in_arrival_order()
     {
         var sink = new InMemorySettingAuditSink();
-        var first = new SettingChangeAudit("net.port", SettingScope.Install, "", "operator:test", SettingWriteOutcome.Accepted, "8080", "9000", null);
-        var second = new SettingChangeAudit("net.port", SettingScope.Install, "", "operator:test", SettingWriteOutcome.Rejected, "9000", "70000", "out of range");
+        var first = new SettingChangeAudit("net.port", SettingScope.Install, "", new PrincipalAction(Principal.User("operator-test")), SettingWriteOutcome.Accepted, "8080", "9000", null);
+        var second = new SettingChangeAudit("net.port", SettingScope.Install, "", new PrincipalAction(Principal.User("operator-test")), SettingWriteOutcome.Rejected, "9000", "70000", "out of range");
 
         await sink.AppendAsync(first, TestContext.Current.CancellationToken);
         await sink.AppendAsync(second, TestContext.Current.CancellationToken);

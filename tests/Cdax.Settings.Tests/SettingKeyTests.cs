@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Cdax.Core;
 using Cdax.Settings;
 
 namespace Cdax.Settings.Tests;
@@ -6,8 +7,8 @@ namespace Cdax.Settings.Tests;
 /// <summary>The abstraction types on their own: typed reads, write evaluation and the contribution shape. No server.</summary>
 public sealed class SettingKeyTests
 {
-    private static readonly SettingActor _operator = new("operator:test", SettingRole.Operator);
-    private static readonly SettingActor _agent = new("agent:test", SettingRole.Agent);
+    private static readonly SettingActor _operator = new(Principal.User("operator-test"), SettingRole.Operator);
+    private static readonly SettingActor _agent = new(Principal.Agent("test"), SettingRole.None);
 
     private static JsonElement Json(string text)
     {

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Cdax.Core;
 
 namespace Cdax.Settings.Tests;
 
@@ -8,12 +9,11 @@ public sealed class PublicSurfaceTests
     [Fact]
     public void Actor_has_checks_each_role_flag()
     {
-        var actor = new SettingActor("a", SettingRole.Operator | SettingRole.Owner);
+        var actor = new SettingActor(Principal.User("a"), SettingRole.Operator | SettingRole.Owner);
 
         Assert.True(actor.Has(SettingRole.Operator));
         Assert.True(actor.Has(SettingRole.Owner));
-        Assert.False(actor.Has(SettingRole.Agent));
-        Assert.False(new SettingActor("none", SettingRole.None).Has(SettingRole.Operator));
+        Assert.False(new SettingActor(Principal.User("none"), SettingRole.None).Has(SettingRole.Operator));
     }
 
     [Fact]
@@ -52,17 +52,10 @@ public sealed class PublicSurfaceTests
     [Fact]
     public void Enum_keys_use_snake_case_wire_names()
     {
-        var key = new SettingKey<SettingScope>("app.scope", SettingScope.Install, SettingScope.Install, SettingRole.Operator, "Scope.");
+        var key = new SettingKey<SettingRole>("app.role", SettingRole.Operator, SettingScope.Install, SettingRole.Operator, "Role.");
 
-        Assert.Equal("\"install\"", key.DefaultValueJson);
-        Assert.Equal(SettingScope.Tenant, key.Read(Json("\"tenant\"")));
-    }
-
-    [Fact]
-    public void Scope_enum_covers_tenant_and_user()
-    {
-        Assert.True(Enum.IsDefined(SettingScope.Tenant));
-        Assert.True(Enum.IsDefined(SettingScope.User));
+        Assert.Equal("\"operator\"", key.DefaultValueJson);
+        Assert.Equal(SettingRole.Owner, key.Read(Json("\"owner\"")));
     }
 
     [Fact]
