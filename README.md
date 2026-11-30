@@ -3,7 +3,7 @@
 A typed, scoped settings registry for .NET. Settings are declared in code, stored outside the library, and every
 write is checked against the key's type, validator, approval tier and the actor's roles before it is accepted.
 
-- **Targets:** `net10.0` (LTS) and `net11.0` (stable). A `net12.0` preview build runs in CI as advisory.
+- **Targets:** `net11.0` (stable). A `net12.0` preview build runs in CI as advisory.
 - **Dependencies:** `Cdax.Core` (the shared `Principal` and `ScopeKind` types) and the base class library. Nothing else.
 - **Licence:** AGPL-3.0-only (see `LICENSE`).
 
@@ -140,7 +140,7 @@ dotnet format Cdax.Settings.slnx --verify-no-changes
 ```
 
 A host that mounts this repo sets `CdaxCorePath` in its own `Directory.Build.props`, so one `Cdax.Core` is used.
-To build one target, pass `-p:TargetFrameworks=net10.0` or `-p:TargetFrameworks=net11.0`.
+To build one target, pass `-p:TargetFrameworks=net11.0`.
 
 ## Versioning
 
