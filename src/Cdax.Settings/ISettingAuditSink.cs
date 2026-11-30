@@ -1,3 +1,5 @@
+using Cdax.Core;
+
 namespace Cdax.Settings;
 
 /// <summary>
@@ -8,7 +10,7 @@ namespace Cdax.Settings;
 /// <param name="Key">Setting name.</param>
 /// <param name="Scope">Scope the write targeted.</param>
 /// <param name="ScopeId">Scope id; empty for install.</param>
-/// <param name="ActorId">Who attempted the write.</param>
+/// <param name="Actor">Who attempted the write, and for whom they acted.</param>
 /// <param name="Outcome">Accepted, PendingApproval or Rejected.</param>
 /// <param name="OldValueJson">Effective value before the write (the default when unset). Canonical JSON.</param>
 /// <param name="NewValueJson">The proposed value: canonical JSON when it parsed, else the raw text.</param>
@@ -17,13 +19,13 @@ public sealed record SettingChangeAudit(
     string Key,
     SettingScope Scope,
     string ScopeId,
-    string ActorId,
+    PrincipalAction Actor,
     SettingWriteOutcome Outcome,
     string? OldValueJson,
     string NewValueJson,
     string? Reason);
 
-/// <summary>Receives audit entries. The Postgres writer implements it; tests use <see cref="InMemorySettingAuditSink"/>.</summary>
+/// <summary>Receives audit entries. A host's durable writer implements it; tests use <see cref="InMemorySettingAuditSink"/>.</summary>
 public interface ISettingAuditSink
 {
     /// <summary>Appends one audit entry. Throwing or cancelling fails the write it audits.</summary>

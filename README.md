@@ -4,7 +4,7 @@ A typed, scoped settings registry for .NET. Settings are declared in code, store
 write is checked against the key's type, validator, approval tier and the actor's roles before it is accepted.
 
 - **Targets:** `net10.0` (LTS) and `net11.0` (stable). A `net12.0` preview build runs in CI as advisory.
-- **Dependencies:** none outside the base class library.
+- **Dependencies:** `Cdax.Core` (the shared `Principal` and `ScopeKind` types) and the base class library. Nothing else.
 - **Licence:** AGPL-3.0-only (see `LICENSE`).
 
 ## What is in the package
@@ -18,9 +18,23 @@ write is checked against the key's type, validator, approval tier and the actor'
 | `SettingResolver` / `ScopeValue` / `SettingResolution<T>` | Resolves the effective value from ordered scope layers and reports which layer won. |
 | `ISettingStore` | The storage contract: typed and untyped reads and writes. Implement it for your database. |
 | `ISettingAuditSink`, `SettingChangeAudit` | Audit contract for every write attempt. `InMemorySettingAuditSink` is for tests. |
-| `SettingActor`, `SettingRole`, `SettingScope`, `ApprovalTier`, `SettingWriteOutcome` | Who may change a key, where it applies, and what approval it needs. |
+| `SettingActor`, `SettingRole`, `ApprovalTier`, `SettingWriteOutcome` | Who may change a key (a `Cdax.Core.Principal` plus roles) and what approval it needs. |
+| `SettingScope`, `SettingScopeCatalogue` | Where a value applies. Built-in levels `Install`, `Tenant`, `User`; a host registers more. |
 
-Scopes are `Install`, `Project`, `Agent`, `Tenant` and `User`. Install values use an empty scope id.
+Scope levels are open. `Install`, `Tenant` and `User` are built in (they match `Cdax.Core.ScopeKind`, see
+`SettingScope.From`). Install values use an empty scope id. A host adds its own level, say one narrower than a tenant,
+with a `SettingScopeCatalogue`:
+
+```csharp
+var scopes = new SettingScopeCatalogue();
+SettingScope project = scopes.Register("project", SettingScope.Tenant);   // install < tenant < project < user
+
+var registry = new SettingRegistry([myKey], scopes);   // keys at unregistered levels are rejected
+var effective = SettingResolver.Resolve(myKey, layers, scopes);   // sorts layers: most specific level wins
+```
+
+Actors and audit entries carry `Cdax.Core.Principal` and `PrincipalAction`, not free text:
+`new SettingActor(Principal.User("dom"), SettingRole.Owner)`; use the `onBehalfOf` argument when a service acts for a person.
 
 ## Usage
 
@@ -67,7 +81,7 @@ var registry = SettingRegistry.Combine(AppSettings.Registry.Definitions, [new Bi
 ### Check a proposed write
 
 ```csharp
-var actor = new SettingActor("user:42", SettingRole.Owner);
+var actor = new SettingActor(Principal.User("42"), SettingRole.Owner);
 var outcome = AppSettings.RequestTimeoutSeconds.Evaluate(actor, JsonDocument.Parse("60").RootElement);
 
 // outcome.Outcome is Accepted, PendingApproval or Rejected.
@@ -84,7 +98,7 @@ need an owner's approval. Nothing is stored until that approval is granted by yo
 // Ordered most specific first. The first layer that holds a value wins.
 var layers = new[]
 {
-    new ScopeValue(SettingScope.User, "user:42", userValue),          // JsonElement? (null when unset)
+    new ScopeValue(SettingScope.User, "42", userValue),          // JsonElement? (null when unset)
     new ScopeValue(SettingScope.Tenant, "acme", tenantValue),
     new ScopeValue(SettingScope.Install, "", installValue),
 };
@@ -111,18 +125,21 @@ For tests, `InMemorySettingAuditSink` keeps entries in order:
 
 ```csharp
 var sink = new InMemorySettingAuditSink();
-await sink.AppendAsync(new SettingChangeAudit("app.ui.theme", SettingScope.User, "user:42", "user:42",
+var who = new PrincipalAction(Principal.User("42"));
+await sink.AppendAsync(new SettingChangeAudit("app.ui.theme", SettingScope.User, "42", who,
     SettingWriteOutcome.Accepted, OldValueJson: "\"light\"", NewValueJson: "\"dark\"", Reason: null));
 ```
 
 ## Build and test
 
 ```sh
+git submodule update --init   # fetches external/Cdax.Core
 dotnet build Cdax.Settings.slnx -c Release
 dotnet test  Cdax.Settings.slnx -c Release
 dotnet format Cdax.Settings.slnx --verify-no-changes
 ```
 
+A host that mounts this repo sets `CdaxCorePath` in its own `Directory.Build.props`, so one `Cdax.Core` is used.
 To build one target, pass `-p:TargetFrameworks=net10.0` or `-p:TargetFrameworks=net11.0`.
 
 ## Versioning
